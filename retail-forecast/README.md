@@ -1,6 +1,6 @@
 # Retail Sales Performance & 13-Week Forecast
 
-**Live dashboard:** https://kisanettek.github.io/bi-portfolio/retail-forecast/
+**Live dashboard:** https://kisanet-gebregziabher.github.io/Kisanet-BI-Portfolio/retail-forecast/
 
 **Question:** How are we trending, which categories carry growth, do promotions pay, and what do the next 13 weeks look like?
 

@@ -1,6 +1,6 @@
 # AI Analytics Assistant
 
-**Project page:** https://kisanettek.github.io/bi-portfolio/ai-analytics-assistant/
+**Project page:** https://kisanet-gebregziabher.github.io/Kisanet-BI-Portfolio/ai-analytics-assistant/
 
 Business users ask a question in plain English and get an answer from the warehouse. An LLM (Claude or OpenAI) writes the SQL, but it **cannot change data** and **cannot put invented numbers in front of executives**.
 

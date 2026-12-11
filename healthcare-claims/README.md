@@ -1,6 +1,6 @@
 # Health Plan Claims & Cost Dashboard
 
-**Live dashboard:** https://kisanettek.github.io/bi-portfolio/healthcare-claims/
+**Live dashboard:** https://kisanet-gebregziabher.github.io/Kisanet-BI-Portfolio/healthcare-claims/
 
 **Question:** Where is the plan's money going, and which claim problems are costing it?
 

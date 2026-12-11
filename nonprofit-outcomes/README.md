@@ -1,6 +1,6 @@
 # Program Outcomes & Fundraising
 
-**Live dashboard:** https://kisanettek.github.io/bi-portfolio/nonprofit-outcomes/
+**Live dashboard:** https://kisanet-gebregziabher.github.io/Kisanet-BI-Portfolio/nonprofit-outcomes/
 
 **Question:** Are participants finishing programs and reaching their goals, what does each successful outcome cost, and is the donor base holding?
 
