@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Sales Performance & 13-Week Forecast · Kisanet Teklehaimanot Gebregziabher</title>
+<meta name="description" content="Retail sales analytics and forecasting portfolio project by Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer: star schema, category growth, promo effectiveness and a backtested 13-week forecast.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow"><a href="../">Kisanet Teklehaimanot Gebregziabher · BI &amp; AI Portfolio</a></p>
+    <h1>Retail Sales Performance &amp; 13-Week Forecast</h1>
+    <p class="lede">18 stores, 6 categories, 3 years of weekly sales in a star schema. The dashboard answers what merchandising
+      and finance ask every Monday: how are we trending, which categories carry growth, do promotions pay, and what do the
+      next 13 weeks look like. The forecast is backtested against a seasonal-naive baseline before it's trusted.</p>
+    <span class="badge">Personal portfolio project · synthetic data · weeks through 2026-11-30</span>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+  <section class="findings"><h2>What the data shows</h2><ol id="findings"></ol></section>
+
+  <section class="grid">
+    <div class="card wide"><h2>Weekly net sales and 13-week forecast</h2>
+      <p class="note">Actuals through the week of 2026-11-30, then the model forecast (dashed)</p>
+      <div class="chart"><canvas id="weekly"></canvas></div></div>
+    <div class="card"><h2>Category growth, last 52 weeks vs prior</h2>
+      <p class="note">Year-over-year change in net sales</p>
+      <div class="chart"><canvas id="growth"></canvas></div></div>
+    <div class="card"><h2>Promotions: margin given up</h2>
+      <p class="note">Gross margin rate, promo vs regular weeks</p>
+      <div class="chart"><canvas id="promo"></canvas></div></div>
+    <div class="card"><h2>Forecast accuracy (backtest)</h2>
+      <p class="note">Error on the last 13 held-out weeks (MAPE, lower is better)</p>
+      <div class="chart"><canvas id="backtest"></canvas></div></div>
+    <div class="card"><h2>Sales per store by region</h2>
+      <p class="note">Last 52 weeks</p>
+      <div class="chart"><canvas id="region"></canvas></div></div>
+  </section>
+
+  <footer>Built with SQLite (star schema), Python (scikit-learn) and Chart.js ·
+    <a class="repo" href="https://github.com/kisanettek/bi-portfolio/tree/main/retail-forecast">SQL &amp; code on GitHub</a> ·
+    Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer</footer>
+</div>
+<script src="../assets/chart.umd.js"></script>
+<script src="../assets/dash.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.DATA, K = D.kpis[0];
+const fcTotal = D.forecast_total.reduce((s, r) => s + r.forecast, 0);
+kpis('#kpis', [
+  { label: 'Net sales, last 52 wks', value: fmt.usdK(K.ttm_net_sales), sub: `${fmt.int(K.ttm_units)} units` },
+  { label: 'Year over year', value: (K.yoy_growth_pct > 0 ? '+' : '') + fmt.pct(K.yoy_growth_pct), sub: 'vs prior 52 weeks' },
+  { label: 'Gross margin', value: fmt.pct(K.gross_margin_pct), sub: 'last 52 weeks' },
+  { label: 'Next 13 weeks', value: fmt.usdK(fcTotal), sub: 'forecast net sales' },
+]);
+
+const w = D.weekly_sales.slice(-78), f = D.forecast_total;
+const labels = [...w.map(r => r.week_start), ...f.map(r => r.week_start)];
+const actual = [...w.map(r => r.net_sales), ...f.map(() => null)];
+const fc = [...w.map((_, i) => i === w.length - 1 ? w[i].net_sales : null), ...f.map(r => r.forecast)];
+lineChart('weekly', labels, [{ label: 'Actual', data: actual }, { label: 'Forecast', data: fc, dash: [6, 4] }], fmt.usdK, { xTicks: 12 });
+tableView('weekly', f, [{ key: 'week_start', label: 'Forecast week' }, { key: 'forecast', label: 'Net sales', num: 1, f: fmt.usd }]);
+
+const g = [...D.category_growth].sort((a, b) => b.yoy_pct - a.yoy_pct);
+barChart('growth', g.map(x => x.category), [{ label: 'YoY change', data: g.map(x => x.yoy_pct) }], v => v + '%', { horizontal: true });
+tableView('growth', g, [{ key: 'category', label: 'Category' }, { key: 'ttm_sales', label: 'Sales, 52 wks', num: 1, f: fmt.usd }, { key: 'yoy_pct', label: 'YoY %', num: 1 }, { key: 'margin_pct', label: 'Margin %', num: 1 }]);
+
+const p = D.promo_effect;
+barChart('promo', p.map(x => x.category), [
+  { label: 'Regular weeks', data: p.map(x => x.regular_margin_pct) },
+  { label: 'Promo weeks', data: p.map(x => x.promo_margin_pct) }], v => v + '%');
+tableView('promo', p, [{ key: 'category', label: 'Category' }, { key: 'unit_lift_pct', label: 'Unit lift %', num: 1 }, { key: 'regular_margin_pct', label: 'Regular margin %', num: 1 }, { key: 'promo_margin_pct', label: 'Promo margin %', num: 1 }]);
+
+const b = D.forecast_backtest;
+barChart('backtest', b.map(x => x.category), [
+  { label: 'Model', data: b.map(x => x.model_mape) },
+  { label: 'Same week last year', data: b.map(x => x.seasonal_naive_mape) }], v => v + '%');
+tableView('backtest', b, [{ key: 'category', label: 'Category' }, { key: 'model_mape', label: 'Model MAPE %', num: 1 }, { key: 'seasonal_naive_mape', label: 'Naive MAPE %', num: 1 }]);
+
+const r = D.region_productivity;
+barChart('region', r.map(x => x.region), [{ label: 'Sales per store', data: r.map(x => x.ttm_sales_per_store) }], fmt.usdK, { horizontal: true });
+tableView('region', r, [{ key: 'region', label: 'Region' }, { key: 'stores', label: 'Stores', num: 1 }, { key: 'ttm_sales_per_store', label: 'Sales / store', num: 1, f: fmt.usd }]);
+
+// findings computed from the data
+const topCat = g[0], bottom = g[g.length - 1];
+const lift = p.map(x => x.unit_lift_pct), drop = p.map(x => x.regular_margin_pct - x.promo_margin_pct);
+const better = b.filter(x => x.model_mape < x.seasonal_naive_mape);
+const worse = b.filter(x => x.model_mape >= x.seasonal_naive_mape);
+const avg = k => (b.reduce((s, x) => s + x[k], 0) / b.length).toFixed(1);
+document.getElementById('findings').innerHTML = [
+  `${topCat.category} is the growth engine at ${topCat.yoy_pct > 0 ? '+' : ''}${topCat.yoy_pct}% year over year, while ${bottom.category} is shrinking (${bottom.yoy_pct}%). Shelf space and open-to-buy should follow that split.`,
+  `Promotions lift units ${Math.min(...lift)}–${Math.max(...lift)}% but cost about ${Math.round(drop.reduce((a, x) => a + x, 0) / drop.length)} points of gross margin rate in every category. In thin-margin categories like ${p.reduce((m, x) => x.promo_margin_pct < m.promo_margin_pct ? x : m).category} (${p.reduce((m, x) => x.promo_margin_pct < m.promo_margin_pct ? x : m).promo_margin_pct}% margin on promo), a promo has to bring in new baskets to pay for itself.`,
+  `The forecast averages ${avg('model_mape')}% error on held-out weeks vs ${avg('seasonal_naive_mape')}% for "same week last year", and beats that baseline in ${better.length} of ${b.length} categories.${worse.length ? ` In ${worse.map(x => x.category).join(', ')} it doesn't, so that category should keep the simpler baseline. Using the model only where it earns its place is part of the method.` : ''}`,
+  `Northeast stores sell ${fmt.usdK(r[0].ttm_sales_per_store)} each vs ${fmt.usdK(r[r.length - 1].ttm_sales_per_store)} in the ${r[r.length - 1].region}, a ${Math.round(100 * (r[0].ttm_sales_per_store / r[r.length - 1].ttm_sales_per_store - 1))}% gap per store, which is worth a look at assortment and staffing before the next store opens.`,
+].map(t => `<li>${t}</li>`).join('');
+</script>
+</body>
+</html>

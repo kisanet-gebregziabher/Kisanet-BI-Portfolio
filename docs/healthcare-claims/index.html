@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Plan Claims & Cost Dashboard · Kisanet Teklehaimanot Gebregziabher</title>
+<meta name="description" content="Healthcare claims analytics portfolio project by Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer: PMPM cost, denial trends, out-of-network cost and ER utilization.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow"><a href="../">Kisanet Teklehaimanot Gebregziabher · BI &amp; AI Portfolio</a></p>
+    <h1>Health Plan Claims &amp; Cost Dashboard</h1>
+    <p class="lede">Where is the plan's money going, and which claim problems are costing it? A star-schema claims model
+      (members, providers, enrollment months, claims) with the measures a payer's finance and operations teams watch:
+      paid PMPM, denial rate, days to pay, and utilization per 1,000.</p>
+    <span class="badge">Personal portfolio project · synthetic data (no real patients) · 2024–2025</span>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="findings"><h2>What the data shows</h2><ol id="findings"></ol></section>
+
+  <section class="grid">
+    <div class="card wide"><h2>Paid per member per month, by plan</h2>
+      <p class="note">3-month rolling average. Denominator is enrolled member-months, so growth in membership doesn't inflate cost.</p>
+      <div class="chart"><canvas id="pmpm"></canvas></div></div>
+    <div class="card"><h2>Denial rate by quarter</h2>
+      <p class="note">All claims vs Imaging claims</p>
+      <div class="chart"><canvas id="denialQ"></canvas></div></div>
+    <div class="card"><h2>Denials by reason</h2>
+      <p class="note">Allowed dollars on denied claims</p>
+      <div class="chart"><canvas id="reasons"></canvas></div></div>
+    <div class="card"><h2>Paid dollars by specialty</h2>
+      <p class="note">2024–2025 total</p>
+      <div class="chart"><canvas id="specialty"></canvas></div></div>
+    <div class="card"><h2>Out-of-network cost premium</h2>
+      <p class="note">Average allowed per claim, same specialty, in vs out of network</p>
+      <div class="chart"><canvas id="network"></canvas></div></div>
+    <div class="card wide"><h2>ER visits per 1,000 members per year</h2>
+      <p class="note">Annualized from member-months</p>
+      <div class="chart" style="height:200px"><canvas id="er"></canvas></div></div>
+  </section>
+
+  <footer>Built with SQLite (star schema + reporting view), Python and Chart.js ·
+    <a class="repo" href="https://github.com/kisanettek/bi-portfolio/tree/main/healthcare-claims">SQL &amp; code on GitHub</a> ·
+    Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer</footer>
+</div>
+<script src="../assets/chart.umd.js"></script>
+<script src="../assets/dash.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.DATA, K = D.kpis[0];
+kpis('#kpis', [
+  { label: 'Total paid', value: fmt.usdK(K.total_paid), sub: `${fmt.int(K.claims)} claims` },
+  { label: 'Paid PMPM', value: fmt.usd(K.pmpm_paid), sub: `${fmt.int(K.member_months)} member-months` },
+  { label: 'Denial rate', value: fmt.pct(K.denial_rate_pct), sub: 'share of all claims' },
+  { label: 'Avg days to pay', value: K.avg_days_to_pay.toFixed(1), sub: 'service date to payment' },
+  { label: 'Members', value: fmt.int(K.members), sub: 'ever enrolled' },
+]);
+
+// PMPM, 3-month rolling, weighted equally by month
+const plans = ['Medicaid', 'Medicare Advantage', 'Marketplace'];
+const months = [...new Set(D.pmpm_by_month.map(r => r.month))];
+const roll = arr => arr.map((_, i) => i < 2 ? null : (arr[i] + arr[i - 1] + arr[i - 2]) / 3);
+const pm = plans.map(p => ({ label: p, data: roll(months.map(m => D.pmpm_by_month.find(r => r.month === m && r.plan_type === p).pmpm)) }));
+lineChart('pmpm', months, pm, fmt.usd);
+tableView('pmpm', months.map((m, i) => ({ m, a: pm[0].data[i], b: pm[1].data[i], c: pm[2].data[i] })).filter(r => r.a),
+  [{ key: 'm', label: 'Month' }, ...plans.map((p, j) => ({ key: 'abc'[j], label: p, num: 1, f: fmt.usd }))]);
+
+const q = D.denial_rate_by_quarter;
+lineChart('denialQ', q.map(r => r.quarter), [
+  { label: 'All claims', data: q.map(r => r.all_claims_pct) },
+  { label: 'Imaging', data: q.map(r => r.imaging_pct) }], v => v + '%', { zero: true });
+tableView('denialQ', q, [{ key: 'quarter', label: 'Quarter' }, { key: 'all_claims_pct', label: 'All claims %', num: 1 }, { key: 'imaging_pct', label: 'Imaging %', num: 1 }]);
+
+const r = D.denials_by_reason;
+barChart('reasons', r.map(x => x.reason), [{ label: 'Allowed $ denied', data: r.map(x => x.allowed_at_risk) }], fmt.usdK, { horizontal: true });
+tableView('reasons', r, [{ key: 'reason', label: 'Reason' }, { key: 'denied_claims', label: 'Claims', num: 1, f: fmt.int }, { key: 'allowed_at_risk', label: 'Allowed $', num: 1, f: fmt.usd }]);
+
+const s = D.cost_by_specialty;
+barChart('specialty', s.map(x => x.specialty), [{ label: 'Paid', data: s.map(x => x.paid) }], fmt.usdK, { horizontal: true });
+tableView('specialty', s, [{ key: 'specialty', label: 'Specialty' }, { key: 'claims', label: 'Claims', num: 1, f: fmt.int }, { key: 'paid', label: 'Paid', num: 1, f: fmt.usd }, { key: 'avg_paid_per_claim', label: 'Avg paid / claim', num: 1, f: fmt.usd }]);
+
+const n = D.network_cost;
+barChart('network', n.map(x => x.specialty), [
+  { label: 'In-network', data: n.map(x => x.in_network_avg) },
+  { label: 'Out-of-network', data: n.map(x => x.out_of_network_avg) }], fmt.usd);
+tableView('network', n, [{ key: 'specialty', label: 'Specialty' }, { key: 'in_network_avg', label: 'In-network', num: 1, f: fmt.usd }, { key: 'out_of_network_avg', label: 'Out-of-network', num: 1, f: fmt.usd }, { key: 'premium_pct', label: 'Premium %', num: 1 }]);
+
+const e = D.er_per_1000;
+barChart('er', e.map(x => x.plan_type), [{ label: 'ER visits / 1,000', data: e.map(x => x.er_visits_per_1000) }], fmt.int, { horizontal: true });
+tableView('er', e, [{ key: 'plan_type', label: 'Plan' }, { key: 'er_visits_per_1000', label: 'Visits / 1,000 / yr', num: 1, f: fmt.int }]);
+
+// findings computed from the data, so the text can't drift from the numbers
+const before = q.find(x => x.quarter === '2025-Q1'), spike = q.find(x => x.quarter === '2025-Q2'), last = q[q.length - 1];
+const pa = r.find(x => x.reason === 'Missing prior authorization');
+const prem = n.map(x => x.premium_pct), hosp = s.find(x => x.specialty === 'Hospital');
+const totalPaid = s.reduce((a, x) => a + x.paid, 0);
+const erMax = e[0], erMin = e[e.length - 1];
+document.getElementById('findings').innerHTML = [
+  `Imaging denials jumped from ${before.imaging_pct}% to ${spike.imaging_pct}% in 2025-Q2 and were still ${last.imaging_pct}% in ${last.quarter}. Missing prior authorization is now the top denial reason, with ${fmt.usdK(pa.allowed_at_risk)} in allowed dollars denied. That pattern points to a prior-auth policy change that providers haven't fully adapted to: a provider-education and auth-workflow fix, not a coding problem.`,
+  `Out-of-network claims cost ${Math.min(...prem)}–${Math.max(...prem)}% more than in-network claims for the same specialty, so steering even part of that volume in-network has a direct savings case.`,
+  `Inpatient (Hospital) claims are ${(100 * hosp.claims / s.reduce((a, x) => a + x.claims, 0)).toFixed(1)}% of claims but ${(100 * hosp.paid / totalPaid).toFixed(0)}% of paid dollars, so admissions are where care management pays off most.`,
+  `${erMax.plan_type} members use the ER at ${fmt.int(erMax.er_visits_per_1000)} visits per 1,000 per year, about ${(erMax.er_visits_per_1000 / erMin.er_visits_per_1000).toFixed(1)}× the ${erMin.plan_type} rate, which makes them the first target for urgent-care and primary-care access outreach.`,
+].map(t => `<li>${t}</li>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kisanet Teklehaimanot Gebregziabher · Business Intelligence & AI Portfolio</title>
+<meta name="description" content="Portfolio of Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer: healthcare claims analytics, nonprofit outcomes reporting, retail forecasting and an AI analytics assistant built on SQL, Python and LLMs.">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .proj { display: block; text-decoration: none; color: inherit; background: var(--surface-1); border: 1px solid var(--rule);
+          border-radius: 10px; padding: 20px 22px; transition: border-color .15s; }
+  .proj:hover { border-color: var(--accent); }
+  .proj h2 { margin-bottom: 6px; }
+  .proj p { color: var(--ink-2); margin: 0 0 10px; }
+  .tags { font-size: 12px; color: var(--accent); letter-spacing: .04em; }
+  .about { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 28px; }
+  .about ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+  @media (max-width: 760px) { .cards, .about { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Business Intelligence &amp; AI Automation</p>
+    <h1>Kisanet Teklehaimanot Gebregziabher</h1>
+    <p class="lede">I'm a Business Intelligence Developer. I build the data model, the dashboard leaders actually use, and the AI
+      layer on top. I've done this work in healthcare (Molina Healthcare), nonprofit human services (Rising Ground) and
+      marketing/retail data (Epsilon). The projects below are personal portfolio work on synthetic data, built the way I'd
+      build them for a client.</p>
+  </header>
+
+  <section class="about">
+    <div>
+      <h2>What these projects show</h2>
+      <ul>
+        <li>Star-schema data models and reporting views in SQL</li>
+        <li>KPI definitions that hold up: PMPM, cost per outcome, retention, YoY on matched periods</li>
+        <li>Dashboards that lead with findings, not just charts</li>
+        <li>Forecasting with an honest backtest against a simple baseline</li>
+        <li>LLM features with real safety controls: read-only SQL, grounded numbers, tests</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Tools</h2>
+      <ul><li>SQL (SQL Server, SQLite)</li><li>Power BI · Tableau</li><li>Python · pandas · scikit-learn</li><li>Claude &amp; OpenAI APIs</li></ul>
+    </div>
+  </section>
+
+  <section class="cards">
+    <a class="proj" href="healthcare-claims/"><h2>Health Plan Claims &amp; Cost</h2>
+      <p>PMPM cost by plan, a prior-auth denial spike traced to its source, out-of-network premium and ER use per 1,000.</p>
+      <div class="tags">SQL · STAR SCHEMA · HEALTHCARE KPIs</div></a>
+    <a class="proj" href="nonprofit-outcomes/"><h2>Program Outcomes &amp; Fundraising</h2>
+      <p>Completion, goal attainment and cost per outcome by program, plus donor retention and revenue concentration.</p>
+      <div class="tags">SQL · IMPACT REPORTING · DONOR ANALYTICS</div></a>
+    <a class="proj" href="retail-forecast/"><h2>Retail Sales &amp; 13-Week Forecast</h2>
+      <p>Category growth, promo margin trade-off, region productivity and a backtested weekly forecast.</p>
+      <div class="tags">SQL · PYTHON · FORECASTING</div></a>
+    <a class="proj" href="ai-analytics-assistant/"><h2>AI Analytics Assistant</h2>
+      <p>Plain-English questions to safe, read-only SQL, plus executive briefs where every number is verified.</p>
+      <div class="tags">LLM · TEXT-TO-SQL · GUARDRAILS · PYTEST</div></a>
+  </section>
+
+  <footer>
+    <a class="repo" href="https://github.com/kisanettek/bi-portfolio">Source code on GitHub</a> ·
+    <a href="https://www.upwork.com/freelancers/~0128b518b8351b8991">Hire me on Upwork</a>
+  </footer>
+</div>
+</body>
+</html>

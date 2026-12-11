@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Analytics Assistant (LLM + SQL) · Kisanet Teklehaimanot Gebregziabher</title>
+<meta name="description" content="AI analytics assistant portfolio project by Kisanet Teklehaimanot Gebregziabher: plain-English questions to safe, read-only SQL, plus executive briefs where every number is checked against the data.">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 8px 0 4px; }
+  .step { background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 12px; font-size: 13px; position: relative; }
+  .step b { display: block; font-size: 13px; margin-bottom: 4px; color: var(--ink); }
+  .step.llm { border-top: 3px solid var(--s2); } .step.code { border-top: 3px solid var(--s1); }
+  .legend { font-size: 12px; color: var(--ink-2); margin-top: 8px; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 12px; vertical-align: -1px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  pre { background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 12px; overflow-x: auto; margin: 8px 0; }
+  .ok { color: #1F7A5C; font-weight: 600; } .no { color: #A23B2A; font-weight: 600; }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow"><a href="../">Kisanet Teklehaimanot Gebregziabher · BI &amp; AI Portfolio</a></p>
+    <h1>AI Analytics Assistant</h1>
+    <p class="lede">Business users ask questions in plain English and get an answer from the warehouse. An LLM writes the SQL,
+      but it can never change data or invent numbers: queries are read-only by three separate controls, and executive
+      briefs are rejected if they quote any number the database didn't produce. Works with Claude or OpenAI.</p>
+    <span class="badge">Personal portfolio project · Python · runs on the retail, healthcare and nonprofit models in this portfolio</span>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">Write protection</div><div class="value">3 layers</div><div class="sub">guard · read-only DB · time &amp; row caps</div></div>
+    <div class="kpi"><div class="label">Grounding check</div><div class="value">Every number</div><div class="sub">in a brief must come from SQL</div></div>
+    <div class="kpi"><div class="label">Automated tests</div><div class="value">21 passing</div><div class="sub">offline, no API key needed</div></div>
+    <div class="kpi"><div class="label">Model providers</div><div class="value">2</div><div class="sub">Anthropic Claude · OpenAI</div></div>
+  </section>
+
+  <section class="card wide" style="margin-bottom:16px">
+    <h2>How a question becomes an answer</h2>
+    <div class="flow">
+      <div class="step code"><b>1. Read schema</b>Tables, views and columns are pulled from the database itself.</div>
+      <div class="step llm"><b>2. Write SQL</b>The model drafts one query, using the reporting views where they fit.</div>
+      <div class="step code"><b>3. Guard</b>One SELECT/WITH statement only. Write and admin keywords are blocked.</div>
+      <div class="step code"><b>4. Run read-only</b>The DB is opened in read-only mode with a 5-second limit and a 200-row cap.</div>
+      <div class="step llm"><b>5. Fix once</b>If the database rejects the query, the model sees the error and gets one retry.</div>
+      <div class="step llm"><b>6. Explain</b>A short answer written only from the returned rows.</div>
+    </div>
+    <div class="legend"><span style="background:var(--s1)"></span>deterministic code<span style="background:var(--s2)"></span>LLM step</div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><h2>The guard, on real inputs</h2>
+      <p class="note">Output of <code>sql_guard.check()</code> as shipped. A keyword inside a string is not a threat, so it passes.</p>
+      <table id="guard"><thead><tr><th>Query</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+    <div class="card"><h2>Grounded executive brief</h2>
+      <p class="note">SQL computes the facts (below, from the retail model). The model only writes prose, and each draft is checked.</p>
+      <pre id="facts"></pre>
+      <table id="ground"><thead><tr><th>Draft sentence</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="findings">
+    <h2>Why it's built this way</h2>
+    <ol>
+      <li><b>The model never touches the data directly.</b> A prompt telling it to "only write SELECTs" is not a control. The read-only connection is, so even a query that slipped past the guard couldn't write.</li>
+      <li><b>Numbers come from SQL, words come from the model.</b> Executives act on figures, so a brief with an invented percentage is worse than no brief. The grounding check turns that risk into a hard failure.</li>
+      <li><b>It's testable without an API key.</b> A fake model drives the full flow in tests (retry on bad SQL, blocked writes, a runaway query stopped by the time limit, a hallucinated number rejected), so changes can be verified in CI.</li>
+    </ol>
+  </section>
+
+  <section class="card wide">
+    <h2>Run it</h2>
+<pre>pip install -r requirements.txt
+python common/build.py retail-forecast healthcare-claims nonprofit-outcomes   # build the databases
+export ANTHROPIC_API_KEY=...        # or OPENAI_API_KEY
+cd ai-analytics-assistant
+python -m assistant.cli ask "Which category grew fastest in the last 52 weeks?" --db retail
+python -m assistant.cli ask "What is the denial rate for imaging claims by quarter?" --db healthcare
+python -m assistant.cli brief --db retail
+python -m pytest -q tests           # 21 tests, offline</pre>
+  </section>
+
+  <footer>Python · SQLite · Anthropic / OpenAI APIs · pytest ·
+    <a class="repo" href="https://github.com/kisanettek/bi-portfolio/tree/main/ai-analytics-assistant">Code on GitHub</a> ·
+    Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer</footer>
+</div>
+<script src="data.js"></script>
+<script>
+const D = window.DATA;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+document.querySelector('#guard tbody').innerHTML = D.guard.map(g =>
+  `<tr><td><code>${esc(g.sql)}</code></td><td class="${g.result === 'allowed' ? 'ok' : 'no'}">${esc(g.result)}</td></tr>`).join('');
+document.getElementById('facts').textContent = JSON.stringify(D.facts, null, 2);
+document.querySelector('#ground tbody').innerHTML = D.grounding.map(g =>
+  `<tr><td>${esc(g.text)}</td><td class="${g.ungrounded.length ? 'no' : 'ok'}">${g.ungrounded.length ? 'rejected: ' + g.ungrounded.join(', ') + ' not in facts' : 'accepted'}</td></tr>`).join('');
+</script>
+</body>
+</html>

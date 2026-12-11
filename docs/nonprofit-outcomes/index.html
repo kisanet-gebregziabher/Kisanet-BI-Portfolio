@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nonprofit Program Outcomes & Fundraising · Kisanet Teklehaimanot Gebregziabher</title>
+<meta name="description" content="Nonprofit outcomes and fundraising analytics portfolio project by Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer: completion, outcomes, cost per outcome and donor retention.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow"><a href="../">Kisanet Teklehaimanot Gebregziabher · BI &amp; AI Portfolio</a></p>
+    <h1>Program Outcomes &amp; Fundraising</h1>
+    <p class="lede">A board-level view for a human-services nonprofit: are participants finishing programs, are they reaching
+      their goals, what does each successful outcome cost, and is the donor base holding? One model joins a case-management
+      export (enrollments, monthly attendance) with a fundraising CRM export (donors, gifts).</p>
+    <span class="badge">Personal portfolio project · synthetic data (no real participants or donors) · FY2024–FY2026 (July–June)</span>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+  <section class="findings"><h2>What the data shows</h2><ol id="findings"></ol></section>
+
+  <section class="grid">
+    <div class="card wide"><h2>Program scorecard</h2>
+      <p class="note">Exits FY2024–FY2026. Cost per outcome = three years of program cost ÷ participants who reached the program goal.</p>
+      <div id="scorecard"></div></div>
+    <div class="card"><h2>Attendance drives outcomes</h2>
+      <p class="note">Share of completers who reached their goal, by attendance</p>
+      <div class="chart"><canvas id="attend"></canvas></div></div>
+    <div class="card"><h2>Dropped in the first 30 days</h2>
+      <p class="note">Share of each program's exits</p>
+      <div class="chart"><canvas id="early"></canvas></div></div>
+    <div class="card"><h2>Funds raised by donor type</h2>
+      <p class="note">By fiscal year</p>
+      <div class="chart"><canvas id="revenue"></canvas></div></div>
+    <div class="card"><h2>Donor retention</h2>
+      <p class="note">Share of last year's donors who gave again</p>
+      <div class="chart"><canvas id="retention"></canvas></div></div>
+    <div class="card wide"><h2>Completion rate by referral source</h2>
+      <p class="note">Where participants come from vs whether they finish</p>
+      <div class="chart" style="height:220px"><canvas id="referral"></canvas></div></div>
+  </section>
+
+  <footer>Built with SQLite (reporting model + views), Python and Chart.js ·
+    <a class="repo" href="https://github.com/kisanettek/bi-portfolio/tree/main/nonprofit-outcomes">SQL &amp; code on GitHub</a> ·
+    Kisanet Teklehaimanot Gebregziabher, Business Intelligence Developer</footer>
+</div>
+<script src="../assets/chart.umd.js"></script>
+<script src="../assets/dash.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.DATA, K = D.kpis[0];
+kpis('#kpis', [
+  { label: 'Participants served', value: fmt.int(K.participants_served), sub: 'FY2024–FY2026' },
+  { label: 'Completion rate', value: fmt.pct(K.completion_rate_pct), sub: 'of participants who exited' },
+  { label: 'Goal reached', value: fmt.pct(K.outcome_rate_completers_pct), sub: 'of completers' },
+  { label: 'Avg attendance', value: fmt.pct(K.avg_attendance_pct), sub: 'sessions attended ÷ scheduled' },
+  { label: 'Raised', value: fmt.usdK(K.total_raised), sub: 'all gifts, 3 fiscal years' },
+]);
+
+const sc = D.program_scorecard;
+const cols = [
+  { key: 'program_name', label: 'Program' }, { key: 'exits', label: 'Exits', num: 1, f: fmt.int },
+  { key: 'completion_pct', label: 'Completed', num: 1, f: v => v.toFixed(1) + '%' }, { key: 'outcome_pct', label: 'Goal reached', num: 1, f: v => v.toFixed(1) + '%' },
+  { key: 'attendance_pct', label: 'Attendance', num: 1, f: v => v.toFixed(1) + '%' }, { key: 'early_dropout_pct', label: 'Dropped ≤30 days', num: 1, f: v => v.toFixed(1) + '%' },
+  { key: 'cost_per_outcome', label: 'Cost per outcome', num: 1, f: fmt.usd }];
+document.getElementById('scorecard').innerHTML = '<table><thead><tr>' + cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.label}</th>`).join('') +
+  '</tr></thead><tbody>' + sc.map(r => '<tr>' + cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.f ? c.f(r[c.key]) : r[c.key]}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+
+const a = D.attendance_vs_outcome;
+barChart('attend', a.map(x => x.attendance_band), [{ label: 'Goal reached', data: a.map(x => x.outcome_pct) }], v => v + '%');
+tableView('attend', a, [{ key: 'attendance_band', label: 'Attendance' }, { key: 'completers', label: 'Completers', num: 1, f: fmt.int }, { key: 'outcome_pct', label: 'Goal reached %', num: 1 }]);
+
+const ed = [...sc].sort((x, y) => y.early_dropout_pct - x.early_dropout_pct);
+barChart('early', ed.map(x => x.program_name), [{ label: 'Dropped ≤30 days', data: ed.map(x => x.early_dropout_pct) }], v => v + '%', { horizontal: true });
+tableView('early', ed, [{ key: 'program_name', label: 'Program' }, { key: 'early_dropout_pct', label: '%', num: 1 }]);
+
+const types = ['Foundation', 'Corporate', 'Individual'];
+const fys = [...new Set(D.revenue_by_fy.map(r => r.fiscal_year))];
+const rv = types.map(t => ({ label: t, data: fys.map(y => D.revenue_by_fy.find(r => r.fiscal_year === y && r.donor_type === t).raised) }));
+barChart('revenue', fys.map(y => 'FY' + y), rv, fmt.usdK);
+tableView('revenue', D.revenue_by_fy, [{ key: 'fiscal_year', label: 'FY' }, { key: 'donor_type', label: 'Donor type' }, { key: 'donors', label: 'Donors', num: 1, f: fmt.int }, { key: 'raised', label: 'Raised', num: 1, f: fmt.usd }]);
+
+const ret = D.donor_retention, rfy = [...new Set(ret.map(r => r.fiscal_year))];
+barChart('retention', types, rfy.map(y => ({ label: 'FY' + y, data: types.map(t => ret.find(r => r.fiscal_year === y && r.donor_type === t).retention_pct) })), v => v + '%');
+tableView('retention', ret, [{ key: 'fiscal_year', label: 'FY' }, { key: 'donor_type', label: 'Donor type' }, { key: 'prior_year_donors', label: 'Prior-year donors', num: 1 }, { key: 'retention_pct', label: 'Retained %', num: 1 }]);
+
+const rf = D.retention_by_referral;
+barChart('referral', rf.map(x => x.referral_source), [{ label: 'Completed', data: rf.map(x => x.completion_pct) }], v => v + '%', { horizontal: true });
+tableView('referral', rf, [{ key: 'referral_source', label: 'Referral source' }, { key: 'exits', label: 'Exits', num: 1 }, { key: 'completion_pct', label: 'Completed %', num: 1 }]);
+
+// findings computed from the data
+const hi = a[a.length - 1], lo = a[0];
+const worstEarly = ed[0];
+const byCost = [...sc].sort((x, y) => x.cost_per_outcome - y.cost_per_outcome);
+const ind = ret.filter(r => r.donor_type === 'Individual'), fnd = ret.filter(r => r.donor_type === 'Foundation');
+const lastFy = fys[fys.length - 1], tot = D.revenue_by_fy.filter(r => r.fiscal_year === lastFy);
+const fShare = 100 * tot.find(r => r.donor_type === 'Foundation').raised / tot.reduce((s, r) => s + r.raised, 0);
+document.getElementById('findings').innerHTML = [
+  `Attendance is the strongest lever on results. Completers who attended 75%+ of sessions reached their goal ${hi.outcome_pct}% of the time, compared with ${lo.outcome_pct}% for those under 50%. An attendance alert at the 4-week mark would let case managers step in early.`,
+  `${worstEarly.program_name} loses ${worstEarly.early_dropout_pct}% of participants in the first 30 days, roughly ${(worstEarly.early_dropout_pct / ed[ed.length - 1].early_dropout_pct).toFixed(1)}× the rate of ${ed[ed.length - 1].program_name}. The intake-to-first-month experience is the place to fix.`,
+  `Cost per successful outcome ranges from ${fmt.usd(byCost[0].cost_per_outcome)} (${byCost[0].program_name}) to ${fmt.usd(byCost[byCost.length - 1].cost_per_outcome)} (${byCost[byCost.length - 1].program_name}). That is the number funders ask for, and these programs differ a lot in intensity, so compare each one with peer programs, not with each other.`,
+  `Individual donor retention fell from ${ind[0].retention_pct}% to ${ind[1].retention_pct}%, while foundations stayed above ${Math.min(...fnd.map(r => r.retention_pct)).toFixed(0)}% and gave ${fShare.toFixed(0)}% of FY${lastFy} dollars. Revenue is growing but more concentrated, so a second-gift stewardship program for individual donors is the risk hedge.`,
+].map(t => `<li>${t}</li>`).join('');
+</script>
+</body>
+</html>
